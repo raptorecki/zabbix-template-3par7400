@@ -1,0 +1,1284 @@
+zabbix_export:
+  version: '6.0'
+  date: '2025-12-09T00:00:00Z'
+  groups:
+    - uuid: b5dd87f1515a48cd8a07b2712a1314a2
+      name: 'Templates/Storage'
+  templates:
+    - uuid: e3d9b0c42af646d782d601b583091b41
+      template: 'HP 3PAR 7400 Storage Array'
+      name: 'HP 3PAR 7400 Storage Array'
+      description: |
+        Template for monitoring HP 3PAR 7400 storage arrays via SNMP.
+
+        Monitors:
+        - System information and uptime
+        - HP 3PAR alert system (enterprise OID 1.3.6.1.4.1.12925.1.7)
+          * Alert severity monitoring with triggers for fatal/critical/major alerts
+          * Alert details including component, node ID, message code, and state
+          * System serial number from HP 3PAR MIB
+        - Network interfaces (discovery)
+        - TCP/IP statistics
+        - ICMP statistics
+        - UDP statistics
+        - SNMP agent statistics
+
+        Requirements:
+        - SNMPv2c access to the 3PAR array
+        - SNMP community configured on the device
+        - HP 3PAR MIB (ThreeParMIB.mib) loaded on Zabbix server for proper OID resolution
+
+        Notes:
+        - The HP 3PAR alert table is typically empty as entries are deleted after sending SNMP traps
+        - Consider configuring SNMP trap reception in Zabbix for real-time alert notifications
+        - Alert notifications are sent via OID 1.3.6.1.4.1.12925.1.8 (alertNotify)
+
+        Author: Marek Figielski
+        Template version: 2.0
+        Zabbix version: 6.0+
+      groups:
+        - name: 'Templates/Storage'
+      items:
+        # System Information Items
+        - uuid: 704aeccdbd3340f99646c3b6133d15bf
+          name: 'System description'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.1.0
+          key: system.descr
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'System description from sysDescr MIB object.'
+          inventory_link: HARDWARE
+          tags:
+            - tag: component
+              value: system
+
+        - uuid: 1fef18699ebe480d92ff9db910b2b526
+          name: 'System object ID'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.2.0
+          key: system.objectid
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The vendor''s authoritative identification of the network management subsystem.'
+          tags:
+            - tag: component
+              value: system
+
+        - uuid: 2a5c97603ede41babbf3d5365f3ca132
+          name: 'System uptime'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.3.0
+          key: system.uptime
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          units: uptime
+          description: 'The time since the network management portion of the system was last re-initialized.'
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: f7286dcda7064161aa0b6f27163f5c04
+              expression: 'last(/HP 3PAR 7400 Storage Array/system.uptime)<10m'
+              name: '3PAR: System has been restarted'
+              priority: WARNING
+              description: 'The system uptime is less than 10 minutes.'
+              manual_close: 'YES'
+
+        - uuid: 2cbd1733ade543d9ba7298285c5bb528
+          name: 'System contact'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.4.0
+          key: system.contact
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The textual identification of the contact person for this managed node.'
+          inventory_link: CONTACT
+          tags:
+            - tag: component
+              value: system
+
+        - uuid: 392413e605ec4b229c808682a3606ac5
+          name: 'System name'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.5.0
+          key: system.name
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'An administratively-assigned name for this managed node.'
+          inventory_link: NAME
+          tags:
+            - tag: component
+              value: system
+
+        - uuid: ff23888993eb4aaca031a58eec0bb5d6
+          name: 'System location'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.6.0
+          key: system.location
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The physical location of this node.'
+          inventory_link: LOCATION
+          tags:
+            - tag: component
+              value: system
+
+        # TCP Statistics
+        - uuid: a2916aefcff54cda9b9cc1af2d13a1f8
+          name: 'TCP: Active opens'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.5.0
+          key: tcp.active_opens
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of times TCP connections have made a direct transition to the SYN-SENT state from the CLOSED state.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: fd29ff2fe370411fbc6d60c870710f61
+          name: 'TCP: Passive opens'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.6.0
+          key: tcp.passive_opens
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of times TCP connections have made a direct transition to the SYN-RCVD state from the LISTEN state.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: 88593acaaec949bab162c0ab1e9deb1e
+          name: 'TCP: Attempt fails'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.7.0
+          key: tcp.attempt_fails
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of times TCP connections have made a direct transition to the CLOSED state from either the SYN-SENT state or the SYN-RCVD state.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: 36f80a5daf3c4226a43926e9066416bc
+          name: 'TCP: Established resets'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.8.0
+          key: tcp.estab_resets
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of times TCP connections have made a direct transition to the CLOSED state from either the ESTABLISHED state or the CLOSE-WAIT state.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: 5cb238dd51364993bffffb57b76da44a
+          name: 'TCP: Currently established'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.9.0
+          key: tcp.curr_estab
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of TCP connections for which the current state is either ESTABLISHED or CLOSE-WAIT.'
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: 62515d15e41a4163b64842391874528b
+          name: 'TCP: Segments received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.10.0
+          key: tcp.in_segs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of segments received, including those received in error.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: 3d0faa8c295c41c3a3ad4de315e78428
+          name: 'TCP: Segments sent'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.11.0
+          key: tcp.out_segs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of segments sent, including those on current connections but excluding those containing only retransmitted octets.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: f90249f38cc34b479b4eac2145ae10de
+          name: 'TCP: Segments retransmitted'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.12.0
+          key: tcp.retrans_segs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of segments retransmitted.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+          triggers:
+            - uuid: c32ef63893a64086aba3f1b953a66b40
+              expression: 'avg(/HP 3PAR 7400 Storage Array/tcp.retrans_segs,5m)>100'
+              name: '3PAR: High TCP retransmission rate'
+              priority: WARNING
+              description: 'TCP retransmission rate is high (over 100 segments/sec).'
+
+        - uuid: 5ab73817bfc146ee9d63045c27f1ee1f
+          name: 'TCP: Segments received in error'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.14.0
+          key: tcp.in_errs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of segments received in error.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        - uuid: f2706a1b18b445cc8af2d893e01598ce
+          name: 'TCP: Segments sent with RST flag'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.6.15.0
+          key: tcp.out_rsts
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of TCP segments sent containing the RST flag.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: tcp
+
+        # UDP Statistics
+        - uuid: 63c8238f336d4778a5a845547a073eae
+          name: 'UDP: Datagrams received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.7.1.0
+          key: udp.in_datagrams
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of UDP datagrams delivered to UDP users.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: udp
+
+        - uuid: b0f4d8658b0a4e96afb872ecd3ff57f9
+          name: 'UDP: Datagrams to unknown ports'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.7.2.0
+          key: udp.no_ports
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of received UDP datagrams for which there was no application at the destination port.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: udp
+
+        - uuid: 77aa41df9c1544a38739cdb4e431710e
+          name: 'UDP: Datagrams received with errors'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.7.3.0
+          key: udp.in_errors
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of received UDP datagrams that could not be delivered for reasons other than the lack of an application at the destination port.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: udp
+          triggers:
+            - uuid: 144c58adf08a4eeda9c9a93d37a20d23
+              expression: 'avg(/HP 3PAR 7400 Storage Array/udp.in_errors,5m)>10'
+              name: '3PAR: High UDP errors rate'
+              priority: WARNING
+              description: 'UDP error rate is high (over 10 errors/sec).'
+
+        - uuid: 69de542455084c7a981419fee1a335eb
+          name: 'UDP: Datagrams sent'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.7.4.0
+          key: udp.out_datagrams
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of UDP datagrams sent from this entity.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: udp
+
+        # ICMP Statistics
+        - uuid: 770c16202e9441d19455b9557dcb38df
+          name: 'ICMP: Messages received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.1.0
+          key: icmp.in_msgs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of ICMP messages which the entity received.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: ece423afabfa4a75a1498285b5ff8fd9
+          name: 'ICMP: Messages received with errors'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.2.0
+          key: icmp.in_errors
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of ICMP messages which the entity received but determined as having ICMP-specific errors.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: 457dd8eee49b4d7eb30d11585b8f873f
+          name: 'ICMP: Destination unreachable received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.3.0
+          key: icmp.in_dest_unreachs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of ICMP Destination Unreachable messages received.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: a3cac2b2741b4b8687f7c041794e1fbe
+          name: 'ICMP: Echo requests received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.8.0
+          key: icmp.in_echos
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of ICMP Echo (request) messages received.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: d5d84fea330446c493a5a3fba832b991
+          name: 'ICMP: Messages sent'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.14.0
+          key: icmp.out_msgs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of ICMP messages which this entity attempted to send.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: 65c1bf2efc894b4693f29458dbf52160
+          name: 'ICMP: Messages not sent due to errors'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.15.0
+          key: icmp.out_errors
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of ICMP messages which this entity did not send due to problems discovered within ICMP.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        - uuid: 1808bb14df8149ef83770821798d5b41
+          name: 'ICMP: Echo replies sent'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.5.22.0
+          key: icmp.out_echo_reps
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of ICMP Echo Reply messages sent.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: icmp
+
+        # SNMP Agent Statistics
+        - uuid: 0a708ca0e5314744886cc9cdd6a3f403
+          name: 'SNMP: Packets received'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.11.1.0
+          key: snmp.in_pkts
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of messages delivered to the SNMP entity from the transport service.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: snmp
+
+        - uuid: 803c6c6e5bf74629b6c09df3c306b61c
+          name: 'SNMP: Packets with bad community names'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.11.4.0
+          key: snmp.in_bad_community_names
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of SNMP messages delivered to the SNMP entity which used an SNMP community name not known to said entity.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: snmp
+          triggers:
+            - uuid: bd0368a7a82846aa89a0a9dc8008bd49
+              expression: 'avg(/HP 3PAR 7400 Storage Array/snmp.in_bad_community_names,5m)>5'
+              name: '3PAR: SNMP authentication failures detected'
+              priority: WARNING
+              description: 'SNMP packets with bad community names are being received (over 5/sec).'
+
+        - uuid: be519ef9b14148e29a4e9d92e6b6dd58
+          name: 'SNMP: Packets with ASN.1 parse errors'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.11.6.0
+          key: snmp.in_asn_parse_errs
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The total number of ASN.1 or BER errors encountered by the SNMP entity when decoding received SNMP messages.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: snmp
+
+        # HP 3PAR Alert System (Enterprise OID: 1.3.6.1.4.1.12925.1.7)
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f601
+          name: '3PAR: Current alert severity'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.2.1
+          key: threepar.alert.severity
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'Severity of the current alert in the alert table. Note: The alert table is typically empty as entries are deleted after sending traps.'
+          valuemap:
+            name: 'HP 3PAR Alert Severity'
+          tags:
+            - tag: component
+              value: 3par-alerts
+          triggers:
+            - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f602
+              expression: 'last(/HP 3PAR 7400 Storage Array/threepar.alert.severity)=0'
+              name: '3PAR: Fatal alert detected'
+              priority: DISASTER
+              description: 'A fatal alert has been detected on the HP 3PAR system. Immediate action required.'
+              manual_close: 'YES'
+            - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f603
+              expression: 'last(/HP 3PAR 7400 Storage Array/threepar.alert.severity)=1'
+              name: '3PAR: Critical alert detected'
+              priority: HIGH
+              description: 'A critical alert has been detected. Immediate action is needed.'
+              manual_close: 'YES'
+            - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f604
+              expression: 'last(/HP 3PAR 7400 Storage Array/threepar.alert.severity)=2'
+              name: '3PAR: Major alert detected'
+              priority: AVERAGE
+              description: 'A major alert has been detected. Action is needed.'
+              manual_close: 'YES'
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f605
+          name: '3PAR: Current alert time occurred'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.3.1
+          key: threepar.alert.time_occurred
+          delay: 1m
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The local time and date when the current alert occurred. Format: DDD mmm dd hh:mm:ss ZZZ yyyy'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f606
+          name: '3PAR: Current alert node ID'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.4.1
+          key: threepar.alert.node_id
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The node ID where the current alert was posted (0-31).'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f607
+          name: '3PAR: Current alert component'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.5.1
+          key: threepar.alert.component
+          delay: 1m
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The component which the current alert applies to (e.g., power supply, disk, BIOS, cage).'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f608
+          name: '3PAR: Current alert details'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.6.1
+          key: threepar.alert.details
+          delay: 1m
+          history: 7d
+          trends: '0'
+          value_type: TEXT
+          description: 'Detailed description of the current alert, including disk number, cage number, etc.'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f609
+          name: '3PAR: Current alert ID'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.7.1
+          key: threepar.alert.id
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'Unique ID that identifies the instance of the current alert.'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f610
+          name: '3PAR: Current alert message code'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.8.1
+          key: threepar.alert.message_code
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'Message code assigned to the current alert event. Format: MSB 8 bits reserved, next 8 bits subsystem ID, LSB 16 bits keycode ID.'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f611
+          name: '3PAR: Current alert state'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.9.1
+          key: threepar.alert.state
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'Current state of the alert (new, acknowledged, fixed, removed, autofixed).'
+          valuemap:
+            name: 'HP 3PAR Alert State'
+          tags:
+            - tag: component
+              value: 3par-alerts
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f612
+          name: '3PAR: System serial number'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.12925.1.7.1.10.1
+          key: threepar.serial_number
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: CHAR
+          description: 'The serial number of the HP 3PAR InServ system.'
+          inventory_link: SERIALNO_A
+          tags:
+            - tag: component
+              value: 3par-system
+
+        # IP Statistics
+        - uuid: 243ff81277af45f29fe0daa4c8980c1c
+          name: 'IP: Forwarding status'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.4.1.0
+          key: ip.forwarding
+          delay: 1h
+          history: 7d
+          trends: '0'
+          value_type: UNSIGNED
+          description: 'The indication of whether this entity is acting as an IP gateway.'
+          valuemap:
+            name: 'IP Forwarding Status'
+          tags:
+            - tag: component
+              value: ip
+
+        - uuid: e489bc7a4e1e4b508127bec0e1e43df2
+          name: 'IP: Routing discards'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.4.23.0
+          key: ip.routing_discards
+          delay: 5m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of routing entries which were chosen to be discarded even though they are valid.'
+          preprocessing:
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          tags:
+            - tag: component
+              value: ip
+
+        # Number of Interfaces
+        - uuid: 7263ca15037d4f588bfab4b4df1dc124
+          name: 'Number of network interfaces'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.2.1.0
+          key: net.if.number
+          delay: 1h
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'The number of network interfaces (regardless of their current state) present on this system.'
+          tags:
+            - tag: component
+              value: network
+
+        # ICMP Availability Check
+        - uuid: 437603b9a8f242cbabf6f0aae8e3f3ed
+          name: 'ICMP ping'
+          type: SIMPLE
+          key: icmpping
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: UNSIGNED
+          description: 'Check host availability via ICMP ping.'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 71177d7dcbe9421ca170234f61c1160d
+              expression: 'max(/HP 3PAR 7400 Storage Array/icmpping,#3)=0'
+              name: '3PAR: Host is unavailable via ICMP'
+              priority: HIGH
+              description: 'The host is not responding to ICMP ping requests.'
+              manual_close: 'YES'
+
+        - uuid: 3559b2beaa5f48149e606751eab5a8a6
+          name: 'ICMP ping response time'
+          type: SIMPLE
+          key: icmppingsec
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: FLOAT
+          units: s
+          description: 'ICMP ping response time.'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: 3f1ded70eccf425691c8ef60f81ac727
+              expression: 'avg(/HP 3PAR 7400 Storage Array/icmppingsec,5m)>0.5'
+              name: '3PAR: High ICMP ping response time'
+              priority: WARNING
+              description: 'ICMP ping response time is over 500ms.'
+
+        - uuid: ec5f02793b484fe3a5ba8bf1dbbcf7d4
+          name: 'ICMP packet loss'
+          type: SIMPLE
+          key: icmppingloss
+          delay: 1m
+          history: 7d
+          trends: 90d
+          value_type: FLOAT
+          units: '%'
+          description: 'ICMP packet loss in percentage.'
+          tags:
+            - tag: component
+              value: health
+          triggers:
+            - uuid: d9cf2ca5bb9e4e169c7243c2ce847b02
+              expression: 'min(/HP 3PAR 7400 Storage Array/icmppingloss,5m)>20'
+              name: '3PAR: High ICMP packet loss'
+              priority: WARNING
+              description: 'ICMP packet loss is over 20%.'
+
+      discovery_rules:
+        # Network Interface Discovery
+        - uuid: 45bf8646b88248c383ccf53e27129d7d
+          name: 'Network interface discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#IFINDEX},1.3.6.1.2.1.2.2.1.1,{#IFNAME},1.3.6.1.2.1.2.2.1.2,{#IFDESCR},1.3.6.1.2.1.2.2.1.2,{#IFTYPE},1.3.6.1.2.1.2.2.1.3]'
+          key: net.if.discovery
+          delay: 1h
+          description: 'Discovery of network interfaces.'
+          item_prototypes:
+            - uuid: 2121ac0d738a46b19713f7cd2c9a4847
+              name: 'Interface {#IFNAME}: Description'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.2.{#IFINDEX}'
+              key: 'net.if.descr[{#IFINDEX}]'
+              delay: 1h
+              history: 7d
+              trends: '0'
+              value_type: CHAR
+              description: 'A textual string containing information about the interface.'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: a640aa4e12f7498eac35ca5384ae57ce
+              name: 'Interface {#IFNAME}: Type'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.3.{#IFINDEX}'
+              key: 'net.if.type[{#IFINDEX}]'
+              delay: 1h
+              history: 7d
+              trends: '0'
+              value_type: UNSIGNED
+              description: 'The type of interface.'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 06ee9b333b1a41dba58e8a38ee8233d6
+              name: 'Interface {#IFNAME}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.5.{#IFINDEX}'
+              key: 'net.if.speed[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              units: bps
+              description: 'An estimate of the interface''s current bandwidth in bits per second.'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 8f53c6b98b474d9b915a950650ddf7c9
+              name: 'Interface {#IFNAME}: MAC address'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.6.{#IFINDEX}'
+              key: 'net.if.mac[{#IFINDEX}]'
+              delay: 1h
+              history: 7d
+              trends: '0'
+              value_type: CHAR
+              description: 'The interface''s address at its protocol sub-layer.'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 2ec186e8f5354aee90f6eecf26220cbe
+              name: 'Interface {#IFNAME}: Administrative status'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.7.{#IFINDEX}'
+              key: 'net.if.admin_status[{#IFINDEX}]'
+              delay: 1m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The desired state of the interface.'
+              valuemap:
+                name: 'Interface Admin Status'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 4a65350af16e42bda21a4069518b148a
+              name: 'Interface {#IFNAME}: Operational status'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.8.{#IFINDEX}'
+              key: 'net.if.oper_status[{#IFINDEX}]'
+              delay: 1m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The current operational state of the interface.'
+              valuemap:
+                name: 'Interface Operational Status'
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 28d3840cff0c4cf9a64221b98d779938
+                  expression: 'last(/HP 3PAR 7400 Storage Array/net.if.oper_status[{#IFINDEX}])=2 and last(/HP 3PAR 7400 Storage Array/net.if.admin_status[{#IFINDEX}])=1'
+                  name: '3PAR: Interface {#IFNAME} is down'
+                  priority: AVERAGE
+                  description: 'The operational status of interface {#IFNAME} is down while administrative status is up.'
+                  manual_close: 'YES'
+
+            - uuid: 2e4c462ff6004579867c3dd0b3e05b8a
+              name: 'Interface {#IFNAME}: Inbound packets (unicast)'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.11.{#IFINDEX}'
+              key: 'net.if.in.ucast_pkts[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of packets delivered to a higher-layer protocol.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 57c9c534006d4f238db40feb927d15f8
+              name: 'Interface {#IFNAME}: Inbound packets (non-unicast)'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.12.{#IFINDEX}'
+              key: 'net.if.in.nucast_pkts[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of non-unicast packets delivered to a higher-layer protocol.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 7dcdedcc66f84c5e90b3fdfae07ea57b
+              name: 'Interface {#IFNAME}: Inbound packets discarded'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.13.{#IFINDEX}'
+              key: 'net.if.in.discards[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of inbound packets which were chosen to be discarded.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 02e1abe6b751493788d2c987109439ed
+                  expression: 'avg(/HP 3PAR 7400 Storage Array/net.if.in.discards[{#IFINDEX}],5m)>10'
+                  name: '3PAR: Interface {#IFNAME} has high inbound discard rate'
+                  priority: WARNING
+                  description: 'Interface {#IFNAME} is discarding inbound packets (over 10/sec).'
+
+            - uuid: 982eb748240d46b0bb83545048eae0b2
+              name: 'Interface {#IFNAME}: Inbound packets with errors'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.14.{#IFINDEX}'
+              key: 'net.if.in.errors[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of inbound packets that contained errors.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 98d003c3ab32478b90f7dc075cb0351c
+                  expression: 'avg(/HP 3PAR 7400 Storage Array/net.if.in.errors[{#IFINDEX}],5m)>5'
+                  name: '3PAR: Interface {#IFNAME} has high inbound error rate'
+                  priority: WARNING
+                  description: 'Interface {#IFNAME} is receiving packets with errors (over 5/sec).'
+
+            - uuid: 0222c4538f6f4c18999e5de473a8fd64
+              name: 'Interface {#IFNAME}: Outbound packets (unicast)'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.17.{#IFINDEX}'
+              key: 'net.if.out.ucast_pkts[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of packets requested to be transmitted.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: 06a8f34ee9db4ac390bd35179e3e4705
+              name: 'Interface {#IFNAME}: Outbound packets (non-unicast)'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.18.{#IFINDEX}'
+              key: 'net.if.out.nucast_pkts[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of non-unicast packets requested to be transmitted.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+
+            - uuid: f907abc884f643a5b7143a4513bb9626
+              name: 'Interface {#IFNAME}: Outbound packets discarded'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.19.{#IFINDEX}'
+              key: 'net.if.out.discards[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of outbound packets which were chosen to be discarded.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 62bcba90c1ed49f7932afca2c2519387
+                  expression: 'avg(/HP 3PAR 7400 Storage Array/net.if.out.discards[{#IFINDEX}],5m)>10'
+                  name: '3PAR: Interface {#IFNAME} has high outbound discard rate'
+                  priority: WARNING
+                  description: 'Interface {#IFNAME} is discarding outbound packets (over 10/sec).'
+
+            - uuid: 602d1063002c40e9ba73a18265e80276
+              name: 'Interface {#IFNAME}: Outbound packets with errors'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.2.1.2.2.1.20.{#IFINDEX}'
+              key: 'net.if.out.errors[{#IFINDEX}]'
+              delay: 5m
+              history: 7d
+              trends: 90d
+              value_type: UNSIGNED
+              description: 'The number of outbound packets that could not be transmitted because of errors.'
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: interface
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: 66d4b2adf5764aab8cc701104a95d6b4
+                  expression: 'avg(/HP 3PAR 7400 Storage Array/net.if.out.errors[{#IFINDEX}],5m)>5'
+                  name: '3PAR: Interface {#IFNAME} has high outbound error rate'
+                  priority: WARNING
+                  description: 'Interface {#IFNAME} is experiencing outbound transmission errors (over 5/sec).'
+
+          graph_prototypes:
+            - uuid: e20bc1e841a7424b97b30b968d733093
+              name: 'Interface {#IFNAME}: Network traffic'
+              graph_items:
+                - color: 1A7C11
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.in.ucast_pkts[{#IFINDEX}]'
+                - sortorder: '1'
+                  color: 2774A4
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.out.ucast_pkts[{#IFINDEX}]'
+
+            - uuid: a19104e9da9d42848bdfb0a0a51cfd36
+              name: 'Interface {#IFNAME}: Errors and discards'
+              graph_items:
+                - color: C80000
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.in.errors[{#IFINDEX}]'
+                - sortorder: '1'
+                  color: FF3333
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.out.errors[{#IFINDEX}]'
+                - sortorder: '2'
+                  color: FF8C00
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.in.discards[{#IFINDEX}]'
+                - sortorder: '3'
+                  color: FFD700
+                  item:
+                    host: 'HP 3PAR 7400 Storage Array'
+                    key: 'net.if.out.discards[{#IFINDEX}]'
+
+      macros:
+        - macro: '{$SNMP_COMMUNITY}'
+          value: public
+          description: 'SNMP community string'
+
+        - macro: '{$ICMP_RESPONSE_TIME_WARN}'
+          value: '0.5'
+          description: 'ICMP response time warning threshold in seconds'
+
+        - macro: '{$ICMP_LOSS_WARN}'
+          value: '20'
+          description: 'ICMP packet loss warning threshold in percentage'
+
+        - macro: '{$IF_ERRORS_WARN}'
+          value: '5'
+          description: 'Interface errors warning threshold per second'
+
+        - macro: '{$IF_DISCARDS_WARN}'
+          value: '10'
+          description: 'Interface discards warning threshold per second'
+
+      valuemaps:
+        - uuid: e36264bdf295412c8f8aea3e93f42c54
+          name: 'Interface Admin Status'
+          mappings:
+            - value: '1'
+              newvalue: up
+            - value: '2'
+              newvalue: down
+            - value: '3'
+              newvalue: testing
+
+        - uuid: 1046c84411654cd2a2a35fe585588303
+          name: 'Interface Operational Status'
+          mappings:
+            - value: '1'
+              newvalue: up
+            - value: '2'
+              newvalue: down
+            - value: '3'
+              newvalue: testing
+            - value: '4'
+              newvalue: unknown
+            - value: '5'
+              newvalue: dormant
+            - value: '6'
+              newvalue: notPresent
+            - value: '7'
+              newvalue: lowerLayerDown
+
+        - uuid: e926373e555d47ee9c7b313b2d0eab0c
+          name: 'IP Forwarding Status'
+          mappings:
+            - value: '1'
+              newvalue: forwarding
+            - value: '2'
+              newvalue: not-forwarding
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f620
+          name: 'HP 3PAR Alert Severity'
+          mappings:
+            - value: '0'
+              newvalue: fatal
+            - value: '1'
+              newvalue: critical
+            - value: '2'
+              newvalue: major
+            - value: '3'
+              newvalue: minor
+            - value: '4'
+              newvalue: degraded
+            - value: '5'
+              newvalue: info
+            - value: '6'
+              newvalue: debug
+
+        - uuid: a1b2c3d4e5f6478890a1b2c3d4e5f621
+          name: 'HP 3PAR Alert State'
+          mappings:
+            - value: '0'
+              newvalue: undefined
+            - value: '1'
+              newvalue: new
+            - value: '2'
+              newvalue: acknowledged
+            - value: '3'
+              newvalue: fixed
+            - value: '4'
+              newvalue: removed
+            - value: '5'
+              newvalue: autofixed
